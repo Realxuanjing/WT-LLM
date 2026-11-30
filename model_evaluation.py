@@ -1,23 +1,18 @@
 import argparse
 import os
 import torch
-import h5py
 import json
 import pickle
 import numpy as np
 from datetime import datetime
 
-# ======================== 新增：导入thop库 ========================
-from thop import profile, clever_format
-# =================================================================
-
-from csi_dataset import FlexibleCSIDataset, evaluate_model_comprehensive, get_default_velocities, get_default_snr_values, measure_average_inference_time
+from csi_dataset import FlexibleCSIDataset, evaluate_model_comprehensive, measure_average_inference_time
 from utils.model_io import load_model
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Comprehensive model evaluation")
     parser.add_argument("--model_path", type=str, required=True, help="Path to model checkpoint")
-    parser.add_argument("--model_class", type=str, required=True, help="Model class import path (e.g., 'proposed_models.spa_gpt2.SPAGPT2')")
+    parser.add_argument("--model_class", type=str, required=True, help="Model class import path (e.g., 'compared_models.sca_llm.spa_gpt2.SPAGPT2')")
     parser.add_argument("--data_file_path", type=str, default="channel_data/2.4GHz/UMa_NLOS/2.4GHz_UMa_Test.mat", help="Path to test data file")
     parser.add_argument("--seq_len", type=int, default=24, help="Sequence length for history")
     parser.add_argument("--pred_len", type=int, default=6, help="Prediction length for future")
@@ -191,32 +186,6 @@ def main():
     # Load model
     model = load_model(model_class, args.model_path, map_location=device)
     model.eval()
-
-    # ======================== 修改：适配模型无额外输入的FLOPs计算 ========================
-    # try:
-    #     with h5py.File(args.data_file_path, 'r') as f:
-    #         Nr = int(f['Nr'][()] if 'Nr' in f else 4)
-    #         Nt = int(f['Nt'][()] if 'Nt' in f else 4)
-    #     feature_dim = Nr * Nt * 2
-    # except:
-    #     feature_dim = 32  # 备用默认值（8*8*2）
-    
-    # # 2. 构造单样本输入（仅用于统计FLOPs，匹配模型实际推理的输入形状）
-    # #    模型__init__已初始化参数，此处仅需构造和实际推理一致的输入张量
-    # dummy_input = torch.randn(1, args.seq_len, feature_dim).to(device)
-    # # 3. 统计FLOPs（移除device参数，低版本thop兼容）
-    # with torch.no_grad():
-    #     # 关键修改：删除device=device参数
-    #     flops, _ = profile(model, inputs=(dummy_input,), verbose=False)
-    # flops_formatted = clever_format([flops], "%.2f")[0]
-    # # 4. 打印FLOPs结果
-    # print("\n" + "="*50)
-    # print(f"Model FLOPs (forward pass): {flops_formatted}")
-    # print(f"Raw FLOPs value: {flops:.2e}")
-    # print(f"Input shape for FLOPs calculation: {dummy_input.shape}")
-    # print(f"Note: Model initialized with pred_len={args.pred_len}, seq_len={args.seq_len}")
-    # print("="*50 + "\n")
-    # ==================================================================================
     
     # Parse test velocities and SNRs
     test_velocities = [int(v) for v in args.test_velocities.split(',')]
@@ -236,7 +205,6 @@ def main():
     print(f"Evaluating model with velocities: {test_velocities} km/h")
     print(f"SNR values: {test_snrs} dB")
     
-    # 推理时间
     measure_average_inference_time(model=model, dataset=dataset)
     results = evaluate_model_comprehensive(
         model=model,

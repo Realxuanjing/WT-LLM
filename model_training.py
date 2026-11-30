@@ -17,7 +17,7 @@ from utils.evaluation_metrics import NMSELoss
 def parse_args():
     parser = argparse.ArgumentParser(description="Train CSI prediction models")
     parser.add_argument("--model_class", type=str, required=True, 
-                        help="Model class import path (e.g., 'proposed_models.spa_gpt2.SPAGPT2')")
+                        help="Model class import path (e.g., 'compared_models.sca_llm.spa_gpt2.SPAGPT2')")
     parser.add_argument("--model_params", type=str, default="",
                         help="Additional model parameters as key=value pairs separated by commas")
     parser.add_argument("--seq_len", type=int, default=24, help="Sequence length for history")
@@ -84,7 +84,7 @@ def load_model_class(model_path):
     Dynamically load a model class from a string path.
     
     Args:
-        model_path (str): Path to model class (e.g., 'proposed_models.spa_gpt2.SPAGPT2')
+        model_path (str): Path to model class (e.g., 'compared_models.sca_llm.spa_gpt2.SPAGPT2')
         
     Returns:
         model_class: The loaded model class
@@ -167,16 +167,29 @@ def main():
     
     # Parse additional model parameters from command line
     model_params = parse_model_params(args.model_params)
-    # LLM4CP要注释下面
     model_params.setdefault('seq_len', args.seq_len)
     model_params.setdefault('pred_len', args.pred_len)
     if model_params:
         print(f"Model parameters: {model_params}")
     
-    # Simply pass the user-specified parameters to the model
-    # Let the model itself handle defaults and required parameters
-    print(f"Initializing model with parameters: {model_params}")
-    model = model_class(**model_params).to(device)
+    # Only pass parameters accepted by the selected model class. This keeps the
+    # shared training CLI usable for baselines with slightly different names.
+    init_signature = inspect.signature(model_class.__init__)
+    accepts_kwargs = any(
+        param.kind == inspect.Parameter.VAR_KEYWORD
+        for param in init_signature.parameters.values()
+    )
+    if accepts_kwargs:
+        init_params = model_params
+    else:
+        accepted = set(init_signature.parameters.keys()) - {"self"}
+        init_params = {key: value for key, value in model_params.items() if key in accepted}
+        dropped = sorted(set(model_params) - set(init_params))
+        if dropped:
+            print(f"Dropped unsupported model parameters for {model_class.__name__}: {dropped}")
+
+    print(f"Initializing model with parameters: {init_params}")
+    model = model_class(**init_params).to(device)
     
     print_model_info(model)
     

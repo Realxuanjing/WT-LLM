@@ -1,28 +1,23 @@
-# Datasets
-channel_data/2.4GHz/UMa_NLOS
-channel_data/2.4GHz/UMi_NLOS
-
-# Temporary files and checkpoints
-temp/
-
-# TensorBoard logs
+# Data and generated outputs
+channel_data/
+checkpoints/**/*.pth
+checkpoints/trained/
+results/recomputed/
+results/training_logs/
+results_legacy/
+figures/reproduced/
+figures_legacy/
 runs/
+temp/
+*.log
 
-# Python specific
+# Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Virtual environment
-venv/
+*.py[cod]
 .venv/
+venv/
 
-# IDE / Editor specific
+# Editor / OS
 .vscode/
 .idea/
-
-# macOS
 .DS_Store
-
-page_all/

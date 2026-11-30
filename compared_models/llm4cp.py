@@ -1,4 +1,3 @@
-import os
 import numpy as np
 import torch
 import math
@@ -12,9 +11,6 @@ from utils.model_io import capture_init_args
 from transformers.models.gpt2.modeling_gpt2 import GPT2Model
 
 from .components.embed import DataEmbedding
-
-
-os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
 
 
 class ChannelAttention(nn.Module):
